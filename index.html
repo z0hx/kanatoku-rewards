@@ -221,6 +221,10 @@
   .tab.active{ color:var(--accent); }
   .tab.active span{ font-weight:700; }
 
+  /* ===== fab（履歴画面: 選択中サービスで記録を追加） ===== */
+  .fab{ position:absolute; right:18px; bottom:calc(86px + env(safe-area-inset-bottom)); z-index:10; width:56px; height:56px; border-radius:50%; background:var(--accent); color:#fff; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:var(--accent-shadow); }
+  .fab:active{ transform:scale(.96); }
+
   /* ===== modal ===== */
   .modal-backdrop{ position:fixed; inset:0; background:rgba(16,24,40,.45); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
   .modal{ background:#fff; width:100%; max-width:430px; border-radius:22px 22px 0 0; padding:22px 20px max(22px, env(safe-area-inset-bottom)); animation:slideup .22s cubic-bezier(.2,.8,.2,1); }
@@ -255,6 +259,7 @@
 <div id="app">
   <main id="view"></main>
   <nav class="tabbar" id="tabbar"></nav>
+  <div id="fab"></div>
 </div>
 <div id="modalRoot"></div>
 <div class="update-banner" id="updateBanner" role="status" aria-live="polite" hidden>
@@ -467,9 +472,16 @@ function render(){
   else if(STATE.tab === 'history')view.innerHTML = renderHistory();
   else                            view.innerHTML = renderSettings();
   renderTabbar();
+  qs('#fab').innerHTML = STATE.tab === 'history' ? renderHistoryFab() : '';
   view.scrollTop = 0;
   if(STATE.tab === 'record')  bindRecord();
   if(STATE.tab === 'history') bindHistory();
+}
+
+function renderHistoryFab(){
+  const svc = STATE.historyFilter.service;
+  const label = svc !== 'all' ? `${svcMeta(svc).name}の記録を追加` : '記録を追加';
+  return `<button type="button" class="fab" data-action="add-record" aria-label="${esc(label)}">${IC.plus(24)}</button>`;
 }
 
 function activeUser(){ return DATA.users.find(u => u.id === DATA.activeUserId) || DATA.users[0]; }
@@ -1078,6 +1090,7 @@ document.addEventListener('click', e=>{
   switch(action){
     case 'tab':              goTab(target.dataset.tab); break;
     case 'filter-history':   STATE.historyFilter = { service:target.dataset.service, userId:'all' }; goTab('history'); break;
+    case 'add-record':       goRecordForService(STATE.historyFilter.service); break;
     case 'switch-user-open': switchUserModal(); break;
     case 'switch-user':      DATA.activeUserId = id; saveData(DATA); closeModal(); render(); break;
     case 'add-user':         userModal(null); break;
@@ -1129,6 +1142,13 @@ function goTab(tab){
   if(tab === 'record') STATE.recordForm = newForm();
   STATE.tab = tab;
   if(changed) pushNav();
+  render();
+}
+function goRecordForService(serviceId){
+  STATE.recordForm = newForm();
+  if(serviceId && serviceId !== 'all') STATE.recordForm.service = serviceId;
+  STATE.tab = 'record';
+  pushNav();
   render();
 }
 function editPayment(id){
