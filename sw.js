@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const CACHE = 'kanatoku-v4';
+const CACHE = 'kanatoku-v5';
 // プリキャッシュ対象。公開ファイルを足したら Makefile の build（public/ へコピーする一覧）と両方を更新する。
 const CORE = [
   './',
